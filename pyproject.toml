@@ -32,7 +32,7 @@ dependencies = [
     "sqlalchemy==2.1.9",
     "starlette==1.10.0",
     "urllib3==2.8.0",
-    "uvicorn==0.54.0",
+    "uvicorn==0.55.0",
     "werkzeug==3.1.9",
     "yt-dlp[default]==2026.11.23",
 ]
