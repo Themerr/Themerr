@@ -2,8 +2,9 @@
 
 # standard imports
 import argparse
+import asyncio
 import sys
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 # lib imports
 import pytest
@@ -11,6 +12,7 @@ import pytest
 # local imports
 import common
 from common import helpers
+from common import notifications
 from common import threads
 from plex import plexapi
 from media_servers import processing
@@ -45,8 +47,16 @@ def test_healthcheck_exit(monkeypatch, healthy, exit_code):
     assert result.value.code == exit_code
 
 
-def test_main_starts_services(configured, monkeypatch):
+@pytest.mark.parametrize('signal', [
+    'shutdown',
+    'restart',
+    None,
+])
+def test_main_starts_services_and_handles_stop_signal(configured, monkeypatch, signal):
     configured['General']['SYSTEM_TRAY'] = False
+    monkeypatch.setattr(common, 'SIGNAL', signal)
+    if signal is None:
+        monkeypatch.setattr(main.asyncio, 'sleep', AsyncMock(side_effect=KeyboardInterrupt))
     monkeypatch.setattr(sys, 'argv', ['main.py', '--nolaunch', '--port', '9495'])
     initialized = Mock(return_value=True)
     monkeypatch.setattr(common, 'initialize', initialized)
@@ -55,8 +65,14 @@ def test_main_starts_services(configured, monkeypatch):
     monkeypatch.setattr(threads, 'run_in_thread', Mock(return_value=worker))
     monkeypatch.setattr(processing, 'start_queue_threads', Mock())
     monkeypatch.setattr(plexapi, 'plex_listener', Mock())
-    monkeypatch.setattr(scheduled_tasks, 'setup_scheduling', Mock())
-    monkeypatch.setattr(main, 'wait', Mock())
+
+    def setup_scheduling():
+        assert notifications._loop is asyncio.get_running_loop()
+
+    setup = Mock(side_effect=setup_scheduling)
+    monkeypatch.setattr(scheduled_tasks, 'setup_scheduling', setup)
+    stopped = Mock()
+    monkeypatch.setattr(common, 'stop', stopped)
 
     main.main()
 
@@ -64,25 +80,13 @@ def test_main_starts_services(configured, monkeypatch):
     worker.start.assert_called_once()
     processing.start_queue_threads.assert_called_once()
     plexapi.plex_listener.assert_called_once()
-    scheduled_tasks.setup_scheduling.assert_called_once()
+    setup.assert_called_once()
     assert configured['Network']['HTTP_PORT'] == 9495
-
-
-def test_wait_shutdown(monkeypatch):
-    monkeypatch.setattr(common, 'SIGNAL', 'shutdown')
-    stopped = Mock()
-    monkeypatch.setattr(common, 'stop', stopped)
-    main.wait()
-    stopped.assert_called_once_with()
-
-
-def test_wait_keyboard_interrupt(monkeypatch):
-    monkeypatch.setattr(common, 'SIGNAL', None)
-    monkeypatch.setattr(main.time, 'sleep', Mock(side_effect=KeyboardInterrupt))
-    stopped = Mock()
-    monkeypatch.setattr(common, 'stop', stopped)
-    main.wait()
-    stopped.assert_called_once_with()
+    assert notifications._loop is None
+    if signal == 'restart':
+        stopped.assert_called_once_with(restart=True)
+    else:
+        stopped.assert_called_once_with()
 
 
 def test_console_password_reset_invalidates_sessions_without_starting_services(configured, monkeypatch, capsys):

@@ -1,13 +1,18 @@
 """Notification decisions use fake desktop services and GitHub responses."""
 
+# standard imports
+import asyncio
 import json
+from queue import Queue
 from unittest.mock import Mock
 
+# lib imports
 import pytest
 import requests
 from sqlalchemy.orm import Session
 
-from common import definitions, notifications, version
+# local imports
+from common import definitions, notifications, version, webapp
 from plex import servers
 from themerr import cache, storage
 from media_servers import get_backend
@@ -267,19 +272,77 @@ def test_corrupt_notification_state_is_replaced(desktop, monkeypatch):
 
 
 def test_desktop_backend_is_lazy_serialized_and_failure_does_not_escape(monkeypatch):
-    from desktop_notifier.sync import DesktopNotifierSync
-    import desktop_notifier.sync
-    notifier = Mock(spec=DesktopNotifierSync)
+    import desktop_notifier
+
+    notifier = Mock(spec=desktop_notifier.DesktopNotifier)
     factory = Mock(return_value=notifier)
-    monkeypatch.setattr(desktop_notifier.sync, 'DesktopNotifierSync', factory)
-    monkeypatch.setattr(notifications, '_notifier', None)
+    monkeypatch.setattr(desktop_notifier, 'DesktopNotifier', factory)
     monkeypatch.setattr(notifications, '_desktop_available', lambda: True)
-    assert notifications._send('Title', 'Message')
-    assert notifications._send('Second', 'Message')
+
+    def dispatch(**kwargs):
+        identifier = f'notification-{notifier.send.call_count}'
+        notifier.on_dispatched(identifier)
+        return identifier
+
+    async def run():
+        with notifications.listen():
+            notifier.send.side_effect = dispatch
+            assert await asyncio.to_thread(notifications._send, 'Title', 'Message', url='/')
+            assert await asyncio.to_thread(notifications._send, 'Second', 'Message', url='/')
+
+            notifier.send.side_effect = None
+            notifier.send.return_value = 'notification-3'
+            assert not await asyncio.to_thread(notifications._send, 'Undispatched', 'Message', url='/')
+
+            notifier.send.side_effect = RuntimeError('backend failed')
+            assert not await asyncio.to_thread(notifications._send, 'Failure', 'Message', url='/')
+
+    asyncio.run(run())
     factory.assert_called_once()
     assert factory.call_args.kwargs['app_name'] == 'Themerr'
-    notifier.send.side_effect = RuntimeError('backend failed')
-    assert notifications._send('Failure', 'Message') is False
+    assert notifier.on_dispatched is None
+
+
+def test_release_and_coverage_clicks_open_their_destinations_after_dispatch(configured, monkeypatch):
+    from desktop_notifier import main as notifier_main
+    from desktop_notifier.backends.dummy import DummyNotificationCenter
+
+    identifiers = []
+
+    class Backend(DummyNotificationCenter):
+        async def _send(self, notification):
+            identifiers.append(notification.identifier)
+
+    backend = Backend('Themerr')
+    monkeypatch.setattr(notifier_main, 'get_backend_class', lambda: Mock(return_value=backend))
+    monkeypatch.setattr(notifications, '_desktop_available', lambda: True)
+    monkeypatch.setattr(version, 'VERSION', 'v2026.1001.120000')
+    configured['Notifications']['FOLLOW_PRERELEASES'] = True
+    tag = 'v2026.1002.120000rc1+preview'
+    response(monkeypatch, [release(tag, prerelease=True)])
+    server('a', 2, 0)
+    notifications.refresh_completed()
+    server('a', 2, 1)
+
+    opened = Queue()
+    monkeypatch.setattr(notifications.helpers, 'open_url_in_browser', lambda *, url: opened.put(url))
+
+    async def run():
+        with notifications.listen():
+            await asyncio.to_thread(notifications.check_for_releases)
+            await asyncio.to_thread(notifications.refresh_completed)
+            assert opened.empty()
+
+            # The Overview address is resolved at click time.
+            monkeypatch.setattr(webapp, 'URL', 'https://127.0.0.1:9495')
+            release_id, coverage_id = identifiers
+            asyncio.get_running_loop().call_soon(backend.handle_clicked, coverage_id)
+            assert await asyncio.to_thread(opened.get, timeout=5) == 'https://127.0.0.1:9495/'
+            asyncio.get_running_loop().call_soon(backend.handle_clicked, release_id)
+            release_url = 'https://github.com/Themerr/Themerr/releases/tag/v2026.1002.120000rc1%2Bpreview'
+            assert await asyncio.to_thread(opened.get, timeout=5) == release_url
+
+    asyncio.run(run())
 
 
 def test_docker_and_headless_linux_have_no_desktop(monkeypatch):
