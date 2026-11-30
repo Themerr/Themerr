@@ -621,14 +621,14 @@ wheels = [
 
 [[package]]
 name = "desktop-notifier"
-version = "6.2.0"
+version = "6.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bidict" },
     { name = "dbus-fast", marker = "sys_platform == 'linux'" },
+    { name = "immutabledict" },
     { name = "packaging" },
     { name = "rubicon-objc", marker = "sys_platform == 'darwin'" },
-    { name = "typing-extensions" },
     { name = "winrt-runtime", marker = "sys_platform == 'win32'" },
     { name = "winrt-windows-applicationmodel-core", marker = "sys_platform == 'win32'" },
     { name = "winrt-windows-data-xml-dom", marker = "sys_platform == 'win32'" },
@@ -636,9 +636,9 @@ dependencies = [
     { name = "winrt-windows-foundation-collections", marker = "sys_platform == 'win32'" },
     { name = "winrt-windows-ui-notifications", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/41/df/67c6ff92d870881b5a6e073773a209eeb2e263a15cd112ddddff5c14abe8/desktop_notifier-6.2.0.tar.gz", hash = "sha256:528167b691ce40031fa92f67c9f452b7be29846613e19d11ec0c49cb5242d338", size = 34487, upload-time = "2025-08-08T18:14:50.801Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/a0/5b8596c9c2a630418d31cf67a56e96db5066b49c6a37f4fd4ec94cf30b59/desktop_notifier-6.3.0.tar.gz", hash = "sha256:51d3bee6d738b1d8f36423040f2c529df8393b07dbf2079b319aff8cc6c07450", size = 34725, upload-time = "2026-11-29T21:01:42.912Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/91/36/b32a806dbb7bce308fecc977220c03ca7990831491bebc582b02619ff980/desktop_notifier-6.2.0-py3-none-any.whl", hash = "sha256:193b0885e694a99ae22f72234c91afbac633074295b44183bf9716dd4077b8f3", size = 34406, upload-time = "2025-08-08T18:14:49.497Z" },
+    { url = "https://files.pythonhosted.org/packages/82/5b/c8376975b9998d3e9f1c4359b22de494c62379d0c2276590e462a4cba461/desktop_notifier-6.3.0-py3-none-any.whl", hash = "sha256:290b6edc06725deed8e63c77750837345e1787615e27748e510d19bfa18ec254", size = 34611, upload-time = "2026-11-29T21:01:42.002Z" },
 ]
 
 [[package]]
@@ -772,6 +772,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/fb/5e/513ff06670c84e7b9887c1fdf61b2d42b4f574a831f2f1d2222023049d8a/imagesize-2.0.1.tar.gz", hash = "sha256:b2ba6a4dea487a7ebcd53248d3476aca449d30db12a2dde5e0c5ca9624fd77e5", size = 1883774, upload-time = "2026-08-24T12:35:19.13Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/01/f9/575c8d760eae1fc99651b7cc5efd96ad5379ca4d6b53750b0fb4fe983f34/imagesize-2.0.1-py3-none-any.whl", hash = "sha256:ea0c9a0384df69ed86a943a15cde37d0360b82491b3910dc2215e202e62b5b02", size = 14794, upload-time = "2026-08-24T12:35:12.548Z" },
+]
+
+[[package]]
+name = "immutabledict"
+version = "4.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/e6/718471048fea0366c3e3d1df3acfd914ca66d571cdffcf6d37bbcd725708/immutabledict-4.3.1.tar.gz", hash = "sha256:f844a669106cfdc73f47b1a9da003782fb17dc955a54c80972e0d93d1c63c514", size = 7806, upload-time = "2026-02-15T10:32:34.668Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a3/ce/f9018bf69ae91b273b6391a095e7c93fa5e1617f25b6ba81ad4b20c9df10/immutabledict-4.3.1-py3-none-any.whl", hash = "sha256:c9facdc0ff30fdb8e35bd16532026cac472a549e182c94fa201b51b25e4bf7bf", size = 5000, upload-time = "2026-02-15T10:32:33.672Z" },
 ]
 
 [[package]]
@@ -2133,7 +2142,7 @@ requires-dist = [
     { name = "breathe", marker = "extra == 'docs'", specifier = "==5.1.0" },
     { name = "configobj", specifier = "==5.0.9" },
     { name = "cryptography", specifier = "==50.0.2" },
-    { name = "desktop-notifier", specifier = "==6.2.0" },
+    { name = "desktop-notifier", specifier = "==6.3.0" },
     { name = "fastapi", specifier = "==0.165.0" },
     { name = "flake8", marker = "extra == 'dev'", specifier = "==7.5.0" },
     { name = "httpx2", marker = "extra == 'dev'", specifier = "==2.16.2" },
