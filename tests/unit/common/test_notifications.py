@@ -345,6 +345,46 @@ def test_release_and_coverage_clicks_open_their_destinations_after_dispatch(conf
     asyncio.run(run())
 
 
+def test_overview_click_ignores_missing_web_address(monkeypatch):
+    monkeypatch.setattr(webapp, 'URL', None)
+    browser = Mock()
+    monkeypatch.setattr(notifications.helpers, 'open_url_in_browser', browser)
+
+    notifications._open_link('/')
+
+    browser.assert_not_called()
+
+
+def test_browser_launch_failure_is_logged(monkeypatch):
+    url = 'https://github.com/Themerr/Themerr/releases/tag/v2026.1002.120000'
+    browser = Mock(side_effect=OSError('No browser available'))
+    warning = Mock()
+    monkeypatch.setattr(notifications.helpers, 'open_url_in_browser', browser)
+    monkeypatch.setattr(notifications.log, 'warning', warning)
+
+    notifications._open_link(url)
+
+    browser.assert_called_once_with(url=url)
+    warning.assert_called_once_with('Unable to open desktop notification link (%s)', 'OSError')
+
+
+def test_notifications_skip_pending_and_new_sends_after_loop_stops(monkeypatch):
+    import desktop_notifier
+
+    factory = Mock()
+    monkeypatch.setattr(desktop_notifier, 'DesktopNotifier', factory)
+    monkeypatch.setattr(notifications, '_desktop_available', lambda: True)
+
+    async def run():
+        with notifications.listen():
+            pending = asyncio.create_task(notifications._dispatch('Pending', 'Message', '/'))
+        assert not await pending
+
+    asyncio.run(run())
+    assert not notifications._send('New', 'Message', url='/')
+    factory.assert_not_called()
+
+
 def test_docker_and_headless_linux_have_no_desktop(monkeypatch):
     monkeypatch.setattr(definitions.Modes, 'DOCKER', True)
     assert not notifications._desktop_available()
