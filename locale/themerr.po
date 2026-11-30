@@ -70,7 +70,7 @@ msgid ""
 "headless installations do not display them."
 msgstr ""
 
-#: src/common/config.py:144 src/common/notifications.py:138
+#: src/common/config.py:144 src/common/notifications.py:199
 msgid "New release available"
 msgstr ""
 
@@ -518,22 +518,22 @@ msgstr ""
 msgid "Cookie export instructions"
 msgstr ""
 
-#: src/common/notifications.py:138
+#: src/common/notifications.py:194
 #, python-format
 msgid ""
 "%(app)s %(version)s is available.\n"
 "%(url)s"
 msgstr ""
 
-#: src/common/notifications.py:176
-msgid "Refresh completed"
-msgstr ""
-
-#: src/common/notifications.py:177
+#: src/common/notifications.py:235
 #, python-format
 msgid ""
 "Theme coverage increased by %(increase)s percentage points: %(before)s%% "
 "→ %(after)s%%. %(installed)s of %(total)s items have themes."
+msgstr ""
+
+#: src/common/notifications.py:244
+msgid "Refresh completed"
 msgstr ""
 
 #. NOTE: Open the application. "%(app_name)s" = "Themerr". Do not translate
@@ -613,49 +613,49 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: src/main.py:171
+#: src/main.py:172
 #, python-format
 msgid ""
 "%(app_name)s manages theme songs for Plex and Jellyfin.\n"
 "Arguments supplied here are meant to be temporary."
 msgstr ""
 
-#: src/main.py:175
+#: src/main.py:176
 msgid "Show this help message and exit"
 msgstr ""
 
-#: src/main.py:177
+#: src/main.py:178
 msgid "Specify a config file to use"
 msgstr ""
 
-#: src/main.py:178
+#: src/main.py:179
 msgid "Use debug logging level"
 msgstr ""
 
-#: src/main.py:179
+#: src/main.py:180
 #, python-format
 msgid "Start %(app_name)s in the development environment"
 msgstr ""
 
-#: src/main.py:181
+#: src/main.py:182
 msgid "Health check the container and exit"
 msgstr ""
 
-#: src/main.py:184
+#: src/main.py:185
 #, python-format
 msgid "Do not open %(app_name)s in browser"
 msgstr ""
 
-#: src/main.py:187
+#: src/main.py:188
 #, python-format
 msgid "Force %(app_name)s to run on a specified port, default=9494"
 msgstr ""
 
-#: src/main.py:190
+#: src/main.py:191
 msgid "Turn off console logging"
 msgstr ""
 
-#: src/main.py:191
+#: src/main.py:192
 msgid "Print the version details and exit"
 msgstr ""
 

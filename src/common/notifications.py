@@ -1,11 +1,14 @@
 """Desktop release alerts and aggregate dashboard coverage progress."""
 
 # standard imports
+import asyncio
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
-from threading import RLock
+from threading import Lock, RLock
 import time
+from typing import Iterator
 from urllib.parse import quote
 
 # lib imports
@@ -14,12 +17,14 @@ import requests
 from sqlalchemy.orm import Session
 
 # local imports
-from common import config, definitions, locales, logger, version
+from common import config, definitions, helpers, locales, logger, threads, version
 from media_servers import get_backend
 from themerr import storage
 
 log = logger.get_logger(__name__)
 _lock = RLock()
+_loop_lock = Lock()
+_loop: asyncio.AbstractEventLoop | None = None
 _notifier = None
 _RELEASE_KEY = 'release_notifications'
 _COVERAGE_KEY = 'coverage_notifications'
@@ -49,26 +54,76 @@ def _desktop_available() -> bool:
     )
 
 
-def _send(title: str, message: str) -> bool:
+@contextmanager
+def listen() -> Iterator[None]:
+    """Keep the notification backend on the application's running event loop."""
+    global _loop, _notifier
+    with _loop_lock:
+        _loop = asyncio.get_running_loop()
+    try:
+        yield
+    finally:
+        with _loop_lock:
+            _loop = None
+        _notifier = None
+
+
+def _open_link(url: str) -> None:
+    try:
+        if url == '/':
+            from common import webapp
+
+            if webapp.URL is None:
+                return
+            url = f'{webapp.URL}/'
+        helpers.open_url_in_browser(url=url)
+    except Exception as error:
+        log.warning('Unable to open desktop notification link (%s)', type(error).__name__)
+
+
+async def _dispatch(title: str, message: str, url: str) -> bool:
     global _notifier
+    if _loop is not asyncio.get_running_loop():
+        return False
+    if _notifier is None:
+        from desktop_notifier import DesktopNotifier, Icon
+
+        _notifier = DesktopNotifier(
+            app_name=definitions.Names.name,
+            app_icon=Icon(path=Path(definitions.Paths.ROOT_DIR) / 'web' / 'images' / 'icon-default.png'),
+        )
+
+    def clicked() -> None:
+        # The browser launch can block, so run it outside the notification loop.
+        threads.run_in_thread(target=_open_link, args=(url,), name='Notification click', daemon=True).start()
+
+    # The notifier can return an identifier even when the backend fails to send.
+    dispatched_ids: set[str] = set()
+    notifier = _notifier
+    notifier.on_dispatched = dispatched_ids.add
+    try:
+        notification_id = await notifier.send(title=title, message=message, on_clicked=clicked)
+    finally:
+        notifier.on_dispatched = None
+    return notification_id in dispatched_ids
+
+
+def _send(title: str, message: str, *, url: str) -> bool:
     if not _desktop_available():
         return False
+
     with _lock:
         try:
-            if _notifier is None:
-                from desktop_notifier import Icon
-                from desktop_notifier.sync import DesktopNotifierSync
-                _notifier = DesktopNotifierSync(
-                    app_name=definitions.Names.name,
-                    app_icon=Icon(path=Path(definitions.Paths.ROOT_DIR) / 'web' / 'images' / 'icon-default.png'),
-                    notification_limit=5,
-                )
-            _notifier.send(title=title, message=message)
+            # Release the loop lock before waiting so shutdown can still unregister the loop.
+            with _loop_lock:
+                if _loop is None:
+                    return False
+                future = asyncio.run_coroutine_threadsafe(_dispatch(title, message, url), _loop)
+            return future.result()
         except Exception as error:
             # Notification availability must never change the outcome of a refresh.
             log.warning('Desktop notification unavailable (%s)', type(error).__name__)
             return False
-    return True
 
 
 def _release_candidate(release: object, prereleases: bool) -> tuple[Version, str] | None:
@@ -135,10 +190,13 @@ def check_for_releases() -> None:
             if available <= installed or available <= Version(state.get('notified_version', '0.0.0')):
                 return
             _ = locales.get_text()
-            if _send(_('New release available'), _('%(app)s %(version)s is available.\n%(url)s') % {
-                    'app': definitions.Names.name, 'version': tag,
-                    'url': _RELEASE_PAGE + '/tag/' + quote(tag, safe=''),
-            }):
+            url = f'{_RELEASE_PAGE}/tag/{quote(tag, safe="")}'
+            message = _('%(app)s %(version)s is available.\n%(url)s') % {
+                'app': definitions.Names.name,
+                'version': tag,
+                'url': url,
+            }
+            if _send(_('New release available'), message, url=url):
                 state['notified_version'] = str(available)
                 _save(_RELEASE_KEY, state)
     except Exception as error:
@@ -173,10 +231,16 @@ def refresh_completed() -> None:
             before = previous['installed'] / previous['total'] * 100
             after = current['installed'] / current['total'] * 100
             _ = locales.get_text()
-            _send(_('Refresh completed'), _(
+            message = _(
                 'Theme coverage increased by %(increase)s percentage points: %(before)s%% → %(after)s%%. '
                 '%(installed)s of %(total)s items have themes.'
-            ) % {'increase': f'{after - before:.3g}', 'before': f'{before:.2f}', 'after': f'{after:.2f}',
-                 'installed': current['installed'], 'total': current['total']})
+            ) % {
+                'increase': f'{after - before:.3g}',
+                'before': f'{before:.2f}',
+                'after': f'{after:.2f}',
+                'installed': current['installed'],
+                'total': current['total'],
+            }
+            _send(_('Refresh completed'), message, url='/')
     except Exception as error:
         log.warning('Coverage notification unavailable (%s)', type(error).__name__)

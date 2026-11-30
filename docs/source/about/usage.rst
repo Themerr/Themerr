@@ -23,6 +23,8 @@ or changing which servers are enabled, also establishes a new baseline. A failed
 no increase, does not send an alert. Theme uploads are included in the next successful refresh's comparison.
 
 Notifications appear on the computer running Themerr, even when the web UI is open on another device.
+While Themerr is running, select a release notification to open that release on GitHub or a coverage
+notification to open **Overview** in the local browser. Click support depends on the desktop notification service.
 Docker and headless installations do not display desktop notifications. Linux requires a desktop notification
 service and a session D-Bus connection. On macOS, launch the signed ``themerr.app`` bundle and allow
 notifications when prompted. Operating system notification settings, including Do Not Disturb, still apply.

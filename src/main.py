@@ -6,6 +6,7 @@ Responsible for starting Themerr.
 """
 # standard imports
 import argparse
+import asyncio
 import getpass
 import os
 import sys
@@ -228,7 +229,35 @@ def main():
         splash.update_text("Starting the webapp")
         time.sleep(3)  # show splash screen for a min of 3 seconds
         splash.close()  # close the splash screen
-    from common import webapp  # import at use due to translations
+    try:
+        asyncio.run(_run_services(args.nolaunch), loop_factory=_main_event_loop)
+    except KeyboardInterrupt:
+        common.SIGNAL = 'shutdown'
+
+    # Finish closing the notification loop before shutting down or launching a replacement process.
+    log.info(f'Received signal: {common.SIGNAL}')
+    if common.SIGNAL == 'restart':
+        common.stop(restart=True)
+    else:
+        if common.SIGNAL != 'shutdown':
+            log.error('Unknown signal. Shutting down...')
+        common.stop()
+
+
+def _main_event_loop() -> asyncio.AbstractEventLoop:
+    if definitions.Platform.os_platform == 'darwin' and not definitions.Modes.DOCKER:
+        # macOS delivers notification clicks through the main thread's Core Foundation run loop.
+        try:
+            from rubicon.objc.eventloop import RubiconEventLoop
+
+            return RubiconEventLoop()
+        except Exception as error:
+            log.warning('Native notification event loop unavailable (%s)', type(error).__name__)
+    return asyncio.new_event_loop()
+
+
+async def _run_services(nolaunch: bool) -> None:
+    from common import admin, notifications, webapp  # import at use due to translations
     from media_servers import get_backend, processing  # import after config
     from themerr import scheduled_tasks
 
@@ -237,54 +266,24 @@ def main():
     if not admin.account():
         print(f'Create your Themerr admin account using this one-time link: {browser_url}', flush=True)
 
-    threads.run_in_thread(target=webapp.start_webapp, name='FastAPI', daemon=True).start()
+    with notifications.listen():
+        # Start the web server thread before opening the browser.
+        threads.run_in_thread(target=webapp.start_webapp, name='FastAPI', daemon=True).start()
 
-    # this should be after starting web server
-    if config.CONFIG['General']['LAUNCH_BROWSER'] and not args.nolaunch:
-        helpers.open_url_in_browser(url=browser_url)
+        if config.CONFIG['General']['LAUNCH_BROWSER'] and not nolaunch:
+            helpers.open_url_in_browser(url=browser_url)
 
-    # start plex listener
-    processing.start_queue_threads()
-    get_backend().start_listeners()
+        # Start processing workers before listening for media-server events.
+        processing.start_queue_threads()
+        get_backend().start_listeners()
 
-    # scheduled tasks
-    scheduled_tasks.setup_scheduling()
+        # Register the notification loop first because the scheduler dispatches jobs immediately.
+        scheduled_tasks.setup_scheduling()
 
-    wait()  # wait for signal
-
-
-def wait():
-    """
-    Wait for signal.
-
-    Endlessly loop while `common.SIGNAL = None`.
-    If `common.SIGNAL` is changed to `shutdown` or `restart` `common.stop()` will be executed.
-    If KeyboardInterrupt signal is detected `common.stop()` will be executed.
-
-    Examples
-    --------
-    >>> wait()
-    """
-    log.info(f'{definitions.Names.name} is ready!')
-
-    while True:  # wait endlessly for a signal
-        if not common.SIGNAL:
-            try:
-                time.sleep(1)
-            except KeyboardInterrupt:
-                common.SIGNAL = 'shutdown'
-        else:
-            log.info(f'Received signal: {common.SIGNAL}')
-
-            if common.SIGNAL == 'shutdown':
-                common.stop()
-            elif common.SIGNAL == 'restart':
-                common.stop(restart=True)
-            else:
-                log.error('Unknown signal. Shutting down...')
-                common.stop()
-
-            break
+        log.info(f'{definitions.Names.name} is ready!')
+        # Keep handling notification clicks until shutdown or restart is requested.
+        while not common.SIGNAL:
+            await asyncio.sleep(1)
 
 
 if __name__ == "__main__":
