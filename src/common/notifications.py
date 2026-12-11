@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 # local imports
 from common import config, definitions, helpers, locales, logger, threads, version
-from media_servers import get_backend
+from media_servers import get_backend, ignored_library_ids
 from themerr import storage
 
 log = logger.get_logger(__name__)
@@ -207,24 +207,35 @@ def refresh_completed() -> None:
     """Notify only when total theme coverage rises between successful refreshes.
 
     Counts include media and collections across all saved servers, matching the
-    dashboard. The first refresh or a changed server selection sets a baseline.
+    dashboard. The first refresh or a changed server or library selection sets a baseline.
     """
     try:
         with _lock:
             records = get_backend().list_servers()
             items = []
+            exclusions = {}
             for record in records:
+                ignored = ignored_library_ids(record)
+                if ignored:
+                    exclusions[record['id']] = sorted(ignored)
                 with storage.server_scope(record['id']):
-                    snapshot = storage.get_dashboard() or {}
+                    snapshot = storage.get_dashboard(excluded_library_ids=ignored) or {}
                 items.extend(item for section in snapshot.values() for item in section['items'])
-            current = {'servers': sorted((record['id'], record['enabled']) for record in records),
-                       'total': len(items), 'installed': sum(bool(item['theme']) for item in items)}
-            # JSON turns tuples into lists; use the same representation for comparison.
-            current['servers'] = [list(record) for record in current['servers']]
+            server_states = sorted((record['id'], record['enabled']) for record in records)
+            current = {
+                'servers': [list(state) for state in server_states],
+                'ignored_libraries': exclusions,
+                'total': len(items),
+                'installed': sum(bool(item['theme']) for item in items),
+            }
             previous = _load(_COVERAGE_KEY)
             _save(_COVERAGE_KEY, current)
             if not config.CONFIG['Notifications']['COVERAGE_INCREASE'] or (
-                    previous.get('servers') != current['servers'] or not previous.get('total') or not current['total']):
+                    previous.get('servers') != current['servers']
+                    or previous.get('ignored_libraries', {}) != exclusions
+                    or not previous.get('total')
+                    or not current['total']
+            ):
                 return
             if current['installed'] * previous['total'] <= previous['installed'] * current['total']:
                 return

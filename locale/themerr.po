@@ -225,7 +225,7 @@ msgstr ""
 msgid "Add themes to Jellyfin series."
 msgstr ""
 
-#: src/common/config.py:268 src/common/config.py:362 web/templates/home.html:31
+#: src/common/config.py:268 src/common/config.py:362 web/templates/home.html:37
 msgid "Collections"
 msgstr ""
 
@@ -525,14 +525,14 @@ msgid ""
 "%(url)s"
 msgstr ""
 
-#: src/common/notifications.py:235
+#: src/common/notifications.py:246
 #, python-format
 msgid ""
 "Theme coverage increased by %(increase)s percentage points: %(before)s%% "
 "→ %(after)s%%. %(installed)s of %(total)s items have themes."
 msgstr ""
 
-#: src/common/notifications.py:244
+#: src/common/notifications.py:255
 msgid "Refresh completed"
 msgstr ""
 
@@ -735,7 +735,7 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: web/js/logs.js:153 web/js/logs.js:206 web/templates/home.html:39
+#: web/js/logs.js:153 web/js/logs.js:206 web/templates/home.html:45
 #: web/templates/servers.html:18
 msgid "Paused"
 msgstr ""
@@ -902,7 +902,7 @@ msgid ""
 msgstr ""
 
 #: web/templates/activity.html:7 web/templates/home.html:15
-#: web/templates/home.html:32 web/templates/servers.html:18
+#: web/templates/home.html:38 web/templates/servers.html:18
 msgid "Needs attention"
 msgstr ""
 
@@ -910,11 +910,11 @@ msgstr ""
 msgid "No processing failures recorded. All quiet here."
 msgstr ""
 
-#: web/templates/activity.html:8 web/templates/home.html:66
+#: web/templates/activity.html:8 web/templates/home.html:72
 msgid "ID"
 msgstr ""
 
-#: web/templates/activity.html:8 web/templates/home.html:81
+#: web/templates/activity.html:8 web/templates/home.html:87
 msgid "Outdated from ThemerrDB"
 msgstr ""
 
@@ -1295,190 +1295,204 @@ msgstr ""
 msgid "LET’S SET THE TONE"
 msgstr ""
 
-#: web/templates/home.html:21
+#: web/templates/home.html:22
+msgid "No libraries to show."
+msgstr ""
+
+#: web/templates/home.html:23
+msgid ""
+"Review the ignored libraries in Servers or refresh to check for new "
+"libraries."
+msgstr ""
+
+#: web/templates/home.html:24
+msgid "Manage servers"
+msgstr ""
+
+#: web/templates/home.html:26
 msgid "Your library deserves a soundtrack."
 msgstr ""
 
-#: web/templates/home.html:21
+#: web/templates/home.html:26
 msgid "Getting to know your library."
 msgstr ""
 
-#: web/templates/home.html:22
+#: web/templates/home.html:27
 msgid ""
 "Connect Plex or Jellyfin, choose your servers, and let Themerr take care "
 "of the music."
 msgstr ""
 
-#: web/templates/home.html:22
+#: web/templates/home.html:27
 msgid ""
 "Your first refresh is building the library view. Check Activity for "
 "progress, or request a refresh above."
 msgstr ""
 
-#: web/templates/home.html:23
+#: web/templates/home.html:28
 msgid "Connect a server"
 msgstr ""
 
-#: web/templates/home.html:23 web/templates/home_db_not_cached.html:3
+#: web/templates/home.html:28 web/templates/home_db_not_cached.html:3
 msgid "View activity"
 msgstr ""
 
-#: web/templates/home.html:27
+#: web/templates/home.html:33
 msgid "Your libraries"
 msgstr ""
 
-#: web/templates/home.html:27
+#: web/templates/home.html:33
 msgid "items"
 msgstr ""
 
-#: web/templates/home.html:29
+#: web/templates/home.html:35
 msgid "Search library items"
 msgstr ""
 
-#: web/templates/home.html:29
+#: web/templates/home.html:35
 msgid "Search titles…"
 msgstr ""
 
-#: web/templates/home.html:29 web/templates/logs.html:9
+#: web/templates/home.html:35 web/templates/logs.html:9
 msgid "Clear search"
 msgstr ""
 
-#: web/templates/home.html:30
+#: web/templates/home.html:36
 msgid "Server"
 msgstr ""
 
-#: web/templates/home.html:30
+#: web/templates/home.html:36
 msgid "All servers"
 msgstr ""
 
-#: web/templates/home.html:31
+#: web/templates/home.html:37
 msgid "Type"
 msgstr ""
 
-#: web/templates/home.html:31
+#: web/templates/home.html:37
 msgid "All types"
 msgstr ""
 
-#: web/templates/home.html:31
+#: web/templates/home.html:37
 msgid "Movies"
 msgstr ""
 
-#: web/templates/home.html:31
+#: web/templates/home.html:37
 msgid "TV shows"
 msgstr ""
 
-#: web/templates/home.html:32
+#: web/templates/home.html:38
 msgid "Theme status"
 msgstr ""
 
-#: web/templates/home.html:32
+#: web/templates/home.html:38
 msgid "All statuses"
 msgstr ""
 
-#: web/templates/home.html:32
+#: web/templates/home.html:38
 msgid "Has a theme"
 msgstr ""
 
-#: web/templates/home.html:32
+#: web/templates/home.html:38
 msgid "No theme"
 msgstr ""
 
-#: web/templates/home.html:33
+#: web/templates/home.html:39
 msgid "Reset filters"
 msgstr ""
 
-#: web/templates/home.html:39
+#: web/templates/home.html:45
 msgid "Library ID"
 msgstr ""
 
-#: web/templates/home.html:45
+#: web/templates/home.html:51
 msgid "Title"
 msgstr ""
 
-#: web/templates/home.html:45
+#: web/templates/home.html:51
 msgid "Metadata ID"
 msgstr ""
 
-#: web/templates/home.html:45
+#: web/templates/home.html:51
 msgid "Theme"
 msgstr ""
 
-#: web/templates/home.html:45
+#: web/templates/home.html:51
 msgid "ThemerrDB"
 msgstr ""
 
-#: web/templates/home.html:58
+#: web/templates/home.html:64
 msgid "Pause theme for"
 msgstr ""
 
-#: web/templates/home.html:58 web/templates/home.html:60
+#: web/templates/home.html:64 web/templates/home.html:66
 msgid "Play theme for"
 msgstr ""
 
-#: web/templates/home.html:59 web/templates/theme_player.html:2
+#: web/templates/home.html:65 web/templates/theme_player.html:2
 msgid ""
 "Unable to play this theme. Check the server connection and browser audio "
 "support."
 msgstr ""
 
-#: web/templates/home.html:66
+#: web/templates/home.html:72
 #, python-format
 msgid "Open in %(server)s"
 msgstr ""
 
-#: web/templates/home.html:70 web/templates/home.html:78
+#: web/templates/home.html:76 web/templates/home.html:84
 msgid "External ID unavailable"
 msgstr ""
 
-#: web/templates/home.html:72
+#: web/templates/home.html:78
 msgid "Failed to add theme"
 msgstr ""
 
-#: web/templates/home.html:73
+#: web/templates/home.html:79
 msgid "Plex provided"
 msgstr ""
 
-#: web/templates/home.html:74
+#: web/templates/home.html:80
 msgid "User provided"
 msgstr ""
 
-#: web/templates/home.html:75
+#: web/templates/home.html:81
 msgid "Themerr provided"
 msgstr ""
 
-#: web/templates/home.html:76
+#: web/templates/home.html:82
 msgid "Unknown provider"
 msgstr ""
 
-#: web/templates/home.html:77
+#: web/templates/home.html:83
 msgid "Missing from ThemerrDB"
 msgstr ""
 
-#: web/templates/home.html:78
+#: web/templates/home.html:84
 msgid "TMDB ID unavailable"
 msgstr ""
 
-#: web/templates/home.html:79
+#: web/templates/home.html:85
 msgid "Theme not installed yet"
 msgstr ""
 
-#: web/templates/home.html:80
+#: web/templates/home.html:86
 msgid "Retry"
 msgstr ""
 
-#: web/templates/home.html:83
+#: web/templates/home.html:89
 msgid "Edit"
 msgstr ""
 
-#: web/templates/home.html:83
+#: web/templates/home.html:89
 msgid "Add"
 msgstr ""
 
-#: web/templates/home.html:90
+#: web/templates/home.html:96
 msgid "No titles match."
 msgstr ""
 
-#: web/templates/home.html:90
+#: web/templates/home.html:96
 msgid "Try another search or reset your filters."
 msgstr ""
 

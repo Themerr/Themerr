@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from tests.http_helpers import set_session
 from common import admin, server_ui, webapp
 from common.validation import ValidationError, ValidationMessage
+from jellyfin import servers as jellyfin_servers
 from plex import auth, plexapi, servers, token_store
 from media_servers import processing
 from themerr import storage
@@ -145,6 +146,63 @@ def test_collection_library_header_uses_collection_coverage(client):
     page = client.get('/').text
     assert '<strong>100%</strong><span class="mini-progress"><span style="width: 100%">' in page
     assert '<strong>0%</strong><span class="mini-progress">' not in page
+
+
+def test_overview_excludes_ignored_jellyfin_libraries_from_cached_rows_and_totals(client):
+    first_server = f'jellyfin:{"a" * 32}'
+    second_server = f'jellyfin:{"b" * 32}'
+    library_id = '1' * 32
+    for server_id, title, provider in (
+        (first_server, 'Hidden movie', 'themerr'),
+        (second_server, 'Visible movie', None),
+    ):
+        with Session(storage.engine()) as session:
+            session.add(jellyfin_servers.ServerRecord(
+                id=server_id, name=server_id, url='http://jellyfin.example:8096', version='10.11.11', enabled=False,
+            ))
+            session.commit()
+        section = snapshot(title, provider)['1']
+        section.update(key=library_id, title='Movies', agent='jellyfin')
+        section['items'][0].update(rating_key='2' * 32, agent='jellyfin')
+        with storage.server_scope(server_id):
+            storage.replace_dashboard({library_id: section})
+
+    with storage.server_scope(first_server):
+        storage.set_error('2' * 32, 'Hidden theme failed')
+
+    path = f'/api/servers/{first_server}'
+    csrf = headers(client)
+    assert client.post(path, headers=csrf, json={'ignored_libraries': library_id}).status_code == 200
+
+    page = client.get('/')
+    assert page.status_code == 200
+    assert 'Hidden movie' not in page.text
+    assert 'Visible movie' in page.text
+    libraries, _, stats = server_ui.dashboard()
+    assert set(libraries) == {f'{second_server}:{library_id}'}
+    assert stats == {
+        'total': 1,
+        'installed': 0,
+        'coverage': 0,
+        'attention': 0,
+        'servers': 2,
+        'libraries': 1,
+    }
+    assert 'Hidden theme failed' not in client.get('/activity').text
+
+    assert client.get(f'{path}/libraries').json() == {
+        'libraries': [{'id': library_id, 'title': 'Movies'}],
+        'cached': True,
+    }
+    result = client.post(f'/api/servers/{second_server}', headers=csrf, json={'ignored_libraries': library_id})
+    assert result.status_code == 200
+    page = client.get('/')
+    assert 'No libraries to show.' in page.text
+    assert 'data-media-row' not in page.text
+
+    assert client.post(path, headers=csrf, json={'ignored_libraries': ''}).status_code == 200
+    assert 'Hidden movie' in client.get('/').text
+    assert 'Hidden theme failed' in client.get('/activity').text
 
 
 def test_scoped_dashboard_and_playback_url_do_not_mix_identical_rating_keys(client):

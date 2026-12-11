@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from common.http import read_json, render_template
 from common import config, logger
 from common.validation import ValidationError
-from media_servers import get_backend, processing
+from media_servers import get_backend, ignored_library_ids, processing
 from media_servers.base import MediaServerError
 from themerr import storage, theme_errors
 
@@ -99,7 +99,7 @@ def dashboard() -> tuple[dict, dict, dict]:
     for record in registered:
         server = backend.server(record['id'])
         with storage.server_scope(record['id']):
-            snapshot = storage.get_dashboard() or {}
+            snapshot = storage.get_dashboard(excluded_library_ids=ignored_library_ids(record)) or {}
             failures = storage.get_errors()
         for key, section in snapshot.items():
             identity = record['id'] + ':' + key

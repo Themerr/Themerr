@@ -17,10 +17,11 @@ including after restarting Themerr. Release builds embed their version; source c
 version compare against ``0.0.0`` and can notify when an eligible release is available.
 
 After a successful dashboard refresh, Themerr compares total theme coverage with the last successful refresh.
-It counts media and collections across saved servers and reports the increase in percentage points, the new
+It counts media and collections shown on **Overview** and reports the increase in percentage points, the new
 coverage, and how many items have themes. The first refresh establishes a baseline. Adding or removing a server,
-or changing which servers are enabled, also establishes a new baseline. A failed or partial refresh, or one with
-no increase, does not send an alert. Theme uploads are included in the next successful refresh's comparison.
+enabling or pausing a server, or changing its ignored libraries also establishes a new baseline. A failed or partial
+refresh, or one with no increase, does not send an alert. Theme uploads are included in the next successful refresh's
+comparison.
 
 Notifications appear on the computer running Themerr, even when the web UI is open on another device.
 While Themerr is running, select a release notification to open that release on GitHub or a coverage
@@ -153,8 +154,9 @@ On supported browsers, system media controls and keyboard media keys can play, p
 Themerr also supplies the item's title, poster, and playback position to those controls. The browser and operating
 system determine which controls and metadata are displayed.
 
-To exclude a library from updates, enter its ID in **Ignored library IDs** in its server's processing settings.
-The home page shows each library's ID beside its name. Separate multiple IDs with commas.
+To exclude libraries from theme updates, select them under **Ignored libraries** in the server's settings and save.
+Ignored libraries are hidden from **Overview**, its totals, and the media failures shown in **Activity**.
+Changes apply the next time you open those pages, including when the server is paused or offline.
 
 TMDB IDs for titles already in ThemerrDB are resolved from ThemerrDB's index. Movie collections can also be resolved
 from matching collection metadata on their member movies. Themerr asks the item's Plex server's TMDB proxy to
