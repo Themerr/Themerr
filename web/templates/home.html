@@ -18,9 +18,15 @@
 <section class="empty-state welcome-state">
     <div class="welcome-art" aria-hidden="true"><span><i data-lucide="server"></i></span><span class="welcome-art-music"><i data-lucide="music"></i></span></div>
     <span class="eyebrow">{{ _('LET’S SET THE TONE') }}</span>
+    {% if servers | selectattr('ignored_libraries') | first %}
+    <h2>{{ _('No libraries to show.') }}</h2>
+    <p>{{ _('Review the ignored libraries in Servers or refresh to check for new libraries.') }}</p>
+    <a class="btn btn-primary" href="{{ url_for('server_ui.server_page') }}"><i data-lucide="server"></i>{{ _('Manage servers') }}</a>
+    {% else %}
     <h2>{{ _('Your library deserves a soundtrack.') if not servers else _('Getting to know your library.') }}</h2>
     <p>{{ _('Connect Plex or Jellyfin, choose your servers, and let Themerr take care of the music.') if not servers else _('Your first refresh is building the library view. Check Activity for progress, or request a refresh above.') }}</p>
     <a class="btn btn-primary" href="{{ url_for('server_ui.server_page') if not servers else url_for('server_ui.activity') }}"><i data-lucide="{{ 'plus' if not servers else 'activity' }}"></i>{{ _('Connect a server') if not servers else _('View activity') }}</a>
+    {% endif %}
 </section>
 {% else %}
 <section class="library-workspace" aria-labelledby="library-heading">

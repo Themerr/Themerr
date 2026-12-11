@@ -7,6 +7,15 @@ from functools import lru_cache
 from media_servers.base import MediaServerBackend
 
 
+def ignored_library_ids(record: dict) -> set[str]:
+    """Return the nonempty ignored library IDs from a saved server record."""
+    return {
+        library_id.strip()
+        for library_id in record.get('ignored_libraries', '').split(',')
+        if library_id.strip()
+    }
+
+
 class ServerRegistry(MediaServerBackend):
     """Combine installed integrations while preserving existing Plex identifiers."""
 

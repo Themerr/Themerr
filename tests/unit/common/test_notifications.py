@@ -208,11 +208,31 @@ def test_small_coverage_increase_is_not_rounded_to_zero(desktop, monkeypatch):
     notifications._save(notifications._COVERAGE_KEY, {
         'servers': [['a', True]], 'total': 100000, 'installed': 50000,
     })
-    monkeypatch.setattr(storage, 'get_dashboard', lambda: {'1': {
+    monkeypatch.setattr(storage, 'get_dashboard', lambda *, excluded_library_ids: {'1': {
         'items': [{'theme': True}] * 50001 + [{'theme': False}] * 49999,
     }})
     notifications.refresh_completed()
     assert '0.001 percentage points' in desktop.call_args.args[1]
+
+
+def test_coverage_rebaselines_when_ignored_libraries_change(desktop):
+    server('a', 10, 0)
+    server('b', 10, 5)
+    notifications.refresh_completed()
+
+    servers.update_server('a', {'ignored_libraries': ' 1, 2 '})
+    notifications.refresh_completed()
+    desktop.assert_not_called()
+    baseline = notifications._load(notifications._COVERAGE_KEY)
+    assert baseline['total'] == 10
+    assert baseline['installed'] == 5
+
+    servers.update_server('a', {'ignored_libraries': '2,1'})
+    with storage.server_scope('b'):
+        storage.mark_dashboard_theme_uploaded('5', 'themerr')
+    notifications.refresh_completed()
+    desktop.assert_called_once()
+    assert '6 of 10 items' in desktop.call_args.args[1]
 
 
 def test_disabled_coverage_alert_updates_baseline_and_server_changes_reset_it(desktop, configured):

@@ -328,17 +328,24 @@ def replace_dashboard(sections: dict, since_revision: int | None = None) -> None
         session.commit()
 
 
-def get_dashboard() -> dict | None:
+def get_dashboard(*, excluded_library_ids: set[str] | None = None) -> dict | None:
     """Return the most recently published dashboard.
+
+    Parameters
+    ----------
+    excluded_library_ids : set of str, optional
+        Library IDs to omit from the current server's snapshot.
 
     Returns
     -------
     dict or None
-        Library snapshot, or ``None`` before the first scan.
+        Library snapshot, or ``None`` if no libraries are available after filtering.
     """
     with Session(engine()) as session:
-        sections = session.scalars(select(LibrarySection).where(
-            LibrarySection.server_id == current_server_id()).order_by(LibrarySection.key)).all()
+        query = select(LibrarySection).where(LibrarySection.server_id == current_server_id())
+        if excluded_library_ids:
+            query = query.where(LibrarySection.key.not_in(excluded_library_ids))
+        sections = session.scalars(query.order_by(LibrarySection.key)).all()
         if not sections:
             return None
         dashboard = {}
