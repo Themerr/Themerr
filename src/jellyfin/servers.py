@@ -6,7 +6,8 @@ from uuid import uuid4
 from threading import RLock
 
 # lib imports
-from sqlalchemy import Boolean, String, delete, select
+from sqlalchemy import Boolean, String, delete, select, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 # local imports
@@ -16,6 +17,7 @@ from jellyfin.client import Client, base_url, identifier
 from media_servers.base import MediaServerError
 from themerr import storage
 
+log = logger.get_logger(__name__)
 _credential_lock = RLock()
 _SERVER_PREFIX = 'jellyfin:'
 
@@ -111,6 +113,23 @@ def client(server_id):
     info = connection.json('GET', '/System/Info')
     if f'{_SERVER_PREFIX}{identifier(info.get("Id"))}' != server_id:
         raise MediaServerError('This address now belongs to a different Jellyfin server.', 409)
+    version = info.get('Version')
+    if isinstance(version, str) and version and version[:32] != record['version']:
+        try:
+            with Session(storage.engine()) as session:
+                session.execute(
+                    update(ServerRecord)
+                    .where(
+                        ServerRecord.id == server_id,
+                        ServerRecord.url == record['url'],
+                        ServerRecord.version == record['version'],
+                    )
+                    .values(version=version[:32])
+                )
+                session.commit()
+        except SQLAlchemyError:
+            # A stale version label must not block a verified connection.
+            log.warning('Could not save the Jellyfin server version.', exc_info=True)
     return connection
 
 
