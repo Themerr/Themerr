@@ -95,6 +95,8 @@ def test_client_saves_upgraded_server_version(configured, monkeypatch):
     request = Mock(return_value=response(info))
     monkeypatch.setattr(requests, 'request', request)
     saved = servers.add_server('http://jellyfin.example', 'private-key')
+    servers.client(saved['id'])
+    assert servers.get_server(saved['id'])['version'] == '12.1.0'
     request.return_value = response({**info, 'Version': '12.2.0'})
     servers.client(saved['id'])
     assert servers.get_server(saved['id'])['version'] == '12.2.0'

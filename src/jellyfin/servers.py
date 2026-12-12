@@ -6,7 +6,7 @@ from uuid import uuid4
 from threading import RLock
 
 # lib imports
-from sqlalchemy import Boolean, String, delete, select
+from sqlalchemy import Boolean, String, delete, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -117,10 +117,8 @@ def client(server_id):
     if isinstance(version, str) and version and version[:32] != record['version']:
         try:
             with Session(storage.engine()) as session:
-                row = session.get(ServerRecord, server_id)
-                if row:
-                    row.version = version[:32]
-                    session.commit()
+                session.execute(update(ServerRecord).where(ServerRecord.id == server_id).values(version=version[:32]))
+                session.commit()
         except SQLAlchemyError:
             # A stale version label must not block a verified connection.
             log.warning('Could not save the Jellyfin server version.', exc_info=True)
