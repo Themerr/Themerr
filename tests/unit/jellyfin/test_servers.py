@@ -85,6 +85,16 @@ def test_changed_server_address_is_rejected(configured, monkeypatch):
         servers.client(saved['id'])
 
 
+def test_client_saves_upgraded_server_version(configured, monkeypatch):
+    info = {'Id': '3' * 32, 'ServerName': 'Jellyfin', 'Version': '12.1.0'}
+    request = Mock(return_value=response(info))
+    monkeypatch.setattr(requests, 'request', request)
+    saved = servers.add_server('http://jellyfin.example', 'private-key')
+    request.return_value = response({**info, 'Version': '12.2.0'})
+    servers.client(saved['id'])
+    assert servers.get_server(saved['id'])['version'] == '12.2.0'
+
+
 def test_client_pins_json_profile_for_both_jellyfin_versions(monkeypatch):
     result = response({'Version': '12.1.0'})
     request = Mock(return_value=result)

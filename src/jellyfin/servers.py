@@ -111,6 +111,13 @@ def client(server_id):
     info = connection.json('GET', '/System/Info')
     if f'{_SERVER_PREFIX}{identifier(info.get("Id"))}' != server_id:
         raise MediaServerError('This address now belongs to a different Jellyfin server.', 409)
+    version = info.get('Version')
+    if isinstance(version, str) and version and version[:32] != record['version']:
+        with Session(storage.engine()) as session:
+            row = session.get(ServerRecord, server_id)
+            if row:
+                row.version = version[:32]
+                session.commit()
     return connection
 
 
