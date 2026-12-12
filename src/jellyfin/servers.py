@@ -117,7 +117,15 @@ def client(server_id):
     if isinstance(version, str) and version and version[:32] != record['version']:
         try:
             with Session(storage.engine()) as session:
-                session.execute(update(ServerRecord).where(ServerRecord.id == server_id).values(version=version[:32]))
+                session.execute(
+                    update(ServerRecord)
+                    .where(
+                        ServerRecord.id == server_id,
+                        ServerRecord.url == record['url'],
+                        ServerRecord.version == record['version'],
+                    )
+                    .values(version=version[:32])
+                )
                 session.commit()
         except SQLAlchemyError:
             # A stale version label must not block a verified connection.
