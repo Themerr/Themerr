@@ -6,6 +6,7 @@ from unittest.mock import Mock
 from cryptography.fernet import Fernet
 import pytest
 import requests
+from sqlalchemy.exc import OperationalError
 
 from common import credentials
 from jellyfin import servers
@@ -86,13 +87,33 @@ def test_changed_server_address_is_rejected(configured, monkeypatch):
 
 
 def test_client_saves_upgraded_server_version(configured, monkeypatch):
-    info = {'Id': '3' * 32, 'ServerName': 'Jellyfin', 'Version': '12.1.0'}
+    info = {
+        'Id': '3' * 32,
+        'ServerName': 'Jellyfin',
+        'Version': '12.1.0',
+    }
     request = Mock(return_value=response(info))
     monkeypatch.setattr(requests, 'request', request)
     saved = servers.add_server('http://jellyfin.example', 'private-key')
     request.return_value = response({**info, 'Version': '12.2.0'})
     servers.client(saved['id'])
     assert servers.get_server(saved['id'])['version'] == '12.2.0'
+
+
+def test_client_survives_failed_version_save(configured, monkeypatch):
+    info = {
+        'Id': '3' * 32,
+        'ServerName': 'Jellyfin',
+        'Version': '12.1.0',
+    }
+    request = Mock(return_value=response(info))
+    monkeypatch.setattr(requests, 'request', request)
+    saved = servers.add_server('http://jellyfin.example', 'private-key')
+    request.return_value = response({**info, 'Version': '12.2.0'})
+    with monkeypatch.context() as patch:
+        patch.setattr(servers.Session, 'commit', Mock(side_effect=OperationalError('', None, Exception())))
+        assert servers.client(saved['id']) is not None
+    assert servers.get_server(saved['id'])['version'] == '12.1.0'
 
 
 def test_client_pins_json_profile_for_both_jellyfin_versions(monkeypatch):
