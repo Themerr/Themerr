@@ -42,7 +42,7 @@ RUN npm ci --ignore-scripts && npm run build
 
 RUN THEMERR_PREBUILT_CONNECTOR=1 python scripts/build.py
 
-FROM alpine:3.24 AS app
+FROM alpine:3.25 AS app
 
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
