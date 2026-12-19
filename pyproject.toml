@@ -30,7 +30,7 @@ dependencies = [
     "requests-cache==1.4.0",
     "schedule==1.2.2",
     "sqlalchemy==2.1.10",
-    "starlette==1.10.0",
+    "starlette==1.11.1",
     "urllib3==2.8.1",
     "uvicorn==0.55.0",
     "werkzeug==3.1.9",
