@@ -12,7 +12,7 @@ dependencies = [
     "av==19.1.0",
     "babel==2.19.0",
     "configobj==5.0.9",
-    "cryptography==50.0.2",
+    "cryptography==51.0.1",
     "desktop-notifier==6.3.0",
     "fastapi==0.168.3",
     "itsdangerous==2.2.0",
