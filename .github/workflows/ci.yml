@@ -159,8 +159,6 @@ jobs:
             arch: x86_64
           - os: ubuntu-22.04-arm
             arch: aarch64
-          - os: macos-15-intel
-            arch: x86_64
           - os: macos-15
             arch: arm64
     permissions:
@@ -206,7 +204,7 @@ jobs:
 
       - name: Setup Python Dependencies
         env:
-          UV_NO_BUILD: ${{ (matrix.os == 'windows-11-arm' || matrix.os == 'macos-15-intel') && 'false' || 'true' }}
+          UV_NO_BUILD: ${{ matrix.os == 'windows-11-arm' && 'false' || 'true' }}
         run: >-
           uv sync --locked --extra build --extra dev --no-install-project
           --no-python-downloads --python ${{ env.PYTHON_VERSION }}
