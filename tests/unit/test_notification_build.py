@@ -36,6 +36,7 @@ def test_build_stamps_ci_version_before_packaging(monkeypatch, tmp_path, platfor
         assert arguments[0] == './src/main.py'
         assert '--name=themerr' in arguments
         assert '--hidden-import=uvicorn.lifespan.on' in arguments
+        assert '--strip' not in arguments
         assert not any('version.txt' in value for value in arguments)
         assert any(value.startswith('--add-data=jellyfin-connector') for value in arguments)
         assert any(value.startswith('--add-binary=/tools/deno') for value in arguments)
@@ -104,6 +105,7 @@ def test_docker_build_uses_external_deno_without_splash(monkeypatch):
 
     arguments = bundle.call_args.args[0]
     assert '--onedir' in arguments
+    assert '--strip' in arguments
     assert '--onefile' not in arguments
     assert any(value.startswith('--add-data=jellyfin-connector') for value in arguments)
     assert not any(value.startswith('--add-binary=') for value in arguments)

@@ -68,7 +68,9 @@ def build():
         '--icon=./web/images/favicon.ico',
     ]
 
-    if not docker:
+    if docker:
+        pyinstaller_args.append('--strip')
+    else:
         pyinstaller_args.append(f'--add-binary={_deno_binary()}{os.pathsep}.')
 
     if sys.platform.lower() == 'win32':  # windows

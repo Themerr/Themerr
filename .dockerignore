@@ -12,9 +12,10 @@ third-party/
 dockle.toml
 readthedocs*.sh
 
-# ignore venv when building locally
+# ignore local Python environments, bytecode, and build output
 venv/
 .venv/
+**/__pycache__/
 build/
 dist/
 coverage/
