@@ -46,18 +46,6 @@ FROM alpine:3.25 AS app
 
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
-RUN apk add --no-cache ca-certificates libgcc libstdc++ tzdata
-
-# Deno's Alpine image isolates its glibc libraries from Themerr's musl libraries.
-COPY --from=deno /bin/deno /usr/local/bin/deno
-COPY --from=deno /usr/local/lib/glibc/ /usr/local/lib/glibc/
-COPY --from=deno /lib/ld-linux-* /lib/
-COPY --from=deno /lib64/ /lib64/
-
-# PyInstaller bundles Python, dependencies, web assets, locales, and connectors.
-COPY --from=build /build/dist/themerr/ /opt/themerr/
-COPY --from=build /build/LICENSE /app/LICENSE
-
 # setup remaining env variables
 ENV PATH="/opt/themerr:$PATH"
 ENV THEMERR_DOCKER=True
@@ -77,9 +65,27 @@ ENV UNAME=${UNAME}
 
 ENV HOME=/home/$UNAME
 
-# setup user
-RUN <<EOF
+# Assemble the runtime files and create the runtime user in one layer.
+RUN --mount=from=deno,target=/mnt/deno \
+    --mount=from=build,source=/build,target=/mnt/themerr <<EOF
 set -eu
+apk add --no-cache ca-certificates libgcc libstdc++ tzdata
+
+# Keep Deno's glibc libraries separate from Themerr's musl libraries.
+mkdir -p /usr/local/bin /usr/local/lib/glibc /lib64 /opt/themerr /app
+cp -a /mnt/deno/bin/deno /usr/local/bin/
+cp -a /mnt/deno/usr/local/lib/glibc/. /usr/local/lib/glibc/
+for loader in /mnt/deno/lib/ld-linux-*; do
+    if [ -e "${loader}" ] || [ -L "${loader}" ]; then
+        cp -a "${loader}" /lib/
+    fi
+done
+cp -a /mnt/deno/lib64/. /lib64/
+
+# Install the PyInstaller bundle and its license.
+cp -a /mnt/themerr/dist/themerr/. /opt/themerr/
+cp -a /mnt/themerr/LICENSE /app/
+
 if ! getent group "${PGID}" > /dev/null; then
     addgroup -g "${PGID}" "${UNAME}"
 fi
