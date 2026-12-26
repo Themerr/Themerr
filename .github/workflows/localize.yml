@@ -2,9 +2,6 @@
 name: localize
 permissions: {}
 
-env:
-  PYTHON_VERSION: '3.14'
-
 on:
   pull_request:
   push:
@@ -32,15 +29,18 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Install Python
+        id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: '3.14'
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
       - name: Setup Python Dependencies
-        run: uv sync --locked --no-build --no-install-project --no-python-downloads --python ${{ env.PYTHON_VERSION }}
+        env:
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: uv sync --locked --no-build --no-install-project --no-python-downloads
 
       - name: Update Strings
         run: uv run --locked --no-build --no-sync python ./scripts/localize.py --extract
