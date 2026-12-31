@@ -99,7 +99,7 @@ EOF
 # mounts
 VOLUME /config
 
-USER ${UNAME}
+USER ${PUID}
 WORKDIR ${HOME}
 
 ENTRYPOINT ["themerr"]
