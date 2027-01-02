@@ -21,7 +21,7 @@ dependencies = [
     "mcp==2.4.1",
     "packaging==26.4",
     "paramiko==5.1.0",
-    "pillow==13.0.0",
+    "pillow==13.1.0",
     "plexapi[alert]==4.18.3",
     "polib==1.2.0",
     "pystray==0.19.5",
