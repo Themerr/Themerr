@@ -1,5 +1,5 @@
 # Translations template for Themerr.
-# Copyright (C) 2026 Themerr
+# Copyright (C) 2027 Themerr
 # This file is distributed under the same license as the Themerr project.
 #
 #, fuzzy
